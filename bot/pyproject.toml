@@ -1,0 +1,40 @@
+[project]
+name = "qqbot-nonebot"
+version = "1.0.0"
+description = "QQ Bot powered by NoneBot2 + NapCat"
+requires-python = ">=3.10"
+dependencies = [
+    # --- NoneBot2 核心 ---
+    "nonebot2[all]>=2.3.0",
+
+    # --- OneBot V11 适配器 ---
+    "nonebot-adapter-onebot>=2.4.0",
+
+    # --- AI / LLM ---
+    "openai>=1.30.0",
+
+    # --- HTTP 请求 ---
+    "httpx>=0.27.0",
+    "aiohttp>=3.9.0",
+
+    # --- 数据存储 ---
+    "aiofiles>=23.2.0",
+
+    # --- 工具 ---
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "nonebot2[all]",
+    "watchfiles>=0.21.0",
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.nonebot]
+# NoneBot2 配置在这里也写一份，bot.py 启动时读取
+adapters = ["nonebot.adapters.onebot.v11"]
+plugins = ["src.plugins.ai_chat", "src.plugins.games", "src.plugins.data_query"]

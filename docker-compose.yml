@@ -1,0 +1,64 @@
+# ============================================================
+# NapCat + NoneBot2 QQ Bot Docker Compose
+# NapCat: QQ 协议适配端 (OneBot v11)
+# NoneBot2: Python 机器人框架
+# ============================================================
+
+services:
+  # ---------- NapCat QQ 适配端 ----------
+  napcat:
+    image: mlikiowa/napcat-docker:latest
+    container_name: qqbot-napcat
+    restart: unless-stopped
+    user: root                                   # Windows 下需 root 避免权限问题
+    environment:
+      - ACCOUNT=${QQ_ACCOUNT:-}
+      - NAPCAT_QUICK_PASSWORD=${NAPCAT_QUICK_PASSWORD:-}
+      - HTTP_ENABLE=true
+      - HTTP_PORT=3000
+    ports:
+      - "6098:6099"                              # NapCat WebUI 面板
+      - "3000:3000"                              # HTTP API
+    volumes:
+      - ./napcat/data:/app/.napcat/data          # NapCat 数据
+      - ./napcat/config:/app/napcat/config       # NapCat 配置（含 OneBot WS）
+      - ./napcat/qqdata:/app/.config/QQ          # QQ 登录态持久化（避免重启重扫）
+      - ./napcat/cache:/app/.cache               # 渲染缓存
+    networks:
+      - bot-network
+
+  # ---------- NoneBot2 机器人 ----------
+  nonebot:
+    build:
+      context: ./bot
+      dockerfile: Dockerfile
+    container_name: qqbot-nonebot
+    restart: unless-stopped
+    ports:
+      - "8080:8080"                              # HTTP API（微信桥接用）
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT:-prod}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - AI_PERSONA=${AI_PERSONA:-catgirl}
+      - AI_CUSTOM_PERSONA=${AI_CUSTOM_PERSONA:-}
+      - AI_CHAT_MAX_HISTORY=${AI_CHAT_MAX_HISTORY:-20}
+      - AI_CHAT_MAX_TOKENS=${AI_CHAT_MAX_TOKENS:-1024}
+      - SIGNIN_MIN=${SIGNIN_MIN:-10}
+      - SIGNIN_MAX=${SIGNIN_MAX:-30}
+      - PERSONA_FILE=persona.txt
+      - INTRO_FILE=bot_intro.txt
+    volumes:
+      - ./bot/data:/app/data                     # 持久化数据（签到、积分等）
+      - ./bot/persona.txt:/app/persona.txt        # 人设文件
+      - ./bot/bot_intro.txt:/app/bot_intro.txt    # 功能介绍
+      - ./bot/config:/app/config                  # 权限/过滤配置
+    networks:
+      - bot-network
+    depends_on:
+      - napcat
+
+networks:
+  bot-network:
+    driver: bridge
